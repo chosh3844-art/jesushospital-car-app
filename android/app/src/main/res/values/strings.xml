@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">예수병원 배차</string>
+    <color name="ic_bg">#00857c</color>
+    <color name="sky">#8fd3ff</color>
+    <color name="blue">#0057b8</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sky</item>
+        <item name="android:colorPrimary">@color/blue</item>
+        <item name="android:colorAccent">@color/blue</item>
+    </style>
+</resources>
