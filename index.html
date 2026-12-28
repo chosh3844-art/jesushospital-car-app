@@ -83,7 +83,9 @@ var UA=navigator.userAgent;
 var isIos=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 var isAnd=/Android/i.test(UA),isSam=/SamsungBrowser/i.test(UA),isKakao=/KAKAOTALK/i.test(UA);
 var isPC=!isAnd&&!isIos,isEdge=/Edg\//.test(UA),canPrompt='onbeforeinstallprompt' in window;
-var standalone=!!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone);
+/* 안드로이드 설치 파일로 깐 앱(android 폴더)에서 열렸는지 */
+var NATIVE=/YesuCarApp\//.test(UA)&&window.AndroidCar?window.AndroidCar:null;
+var standalone=!!(NATIVE||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone);
 var WANT=/[?&]install=1/.test(location.search);
 var fEv=null,appWin=null,appOrigin='';
 var F_ORIGIN=/^https:\/\/([a-z0-9-]+\.googleusercontent\.com|script\.google\.com)$/;
@@ -224,6 +226,7 @@ function copy(text,msg){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){note(msg)},old)}else{old()}
 }
 function share(text,title){
+  if(NATIVE){NATIVE.share(text);return}
   var c=function(){copy(text,'복사했습니다. 카톡 대화창에 붙여 넣어 보내세요.')};
   if(navigator.share){navigator.share({title:title,text:text}).catch(function(e){if(!e||e.name!=='AbortError')c()})}else{c()}
 }
@@ -231,6 +234,7 @@ function share(text,title){
 /* ── 화면 켜 두기 ── */
 var wantWake=false,lock=null;
 function wake(){
+  if(NATIVE){NATIVE.keepAwake(wantWake);toApp({t:'wakeState',want:wantWake,ok:true});return}
   if(!wantWake){if(lock){lock.release().catch(function(){});lock=null}toApp({t:'wakeState',want:false,ok:true});return}
   if(!('wakeLock' in navigator)){toApp({t:'wakeState',want:true,ok:false});return}
   if(lock||document.visibilityState!=='visible')return;
@@ -263,9 +267,17 @@ window.addEventListener('message',function(e){
 });
 
 /* ── 휴대폰 뒤로 단추: 열린 창 닫기 → 첫 화면 → 종료 묻기 (설치한 앱에서만) ── */
-var guard=standalone&&!isPC;
+var guard=standalone&&!isPC&&!NATIVE;
 var armed=false,byTap=false,exiting=false,going=false,backT=null;
 /* 쌓아 둔 뒤로 기록 수. 종료를 물을 때 모두 비워 두어야 뒤로 단추 한 번에 앱이 꺼짐 */
+/* 설치 파일로 깐 앱: 뒤로 단추를 앱이 직접 알려 주고, [예]를 누르면 바로 꺼짐 */
+window.appBack=function(){
+  if(!NATIVE)return 'no';
+  if(asking()){NATIVE.exitApp();return 'ok'}
+  if($('fsheet').classList.contains('on')){closeSheet();return 'ok'}
+  if(!appWin){$('exitDlg').classList.add('on');return 'ok'}
+  toApp({t:'back'});clearTimeout(backT);backT=setTimeout(function(){backReply(false)},400);return 'ok';
+};
 function lvl(){var s=null;try{s=history.state}catch(e){}return(s&&s.g)||0}
 function arm(){if(armed||!guard)return;try{history.pushState({g:lvl()+1},'');armed=true;byTap=!!(navigator.userActivation&&navigator.userActivation.isActive)}catch(e){}}
 function asking(){return $('exitDlg').classList.contains('on')||$('bye').classList.contains('on')}
@@ -287,6 +299,7 @@ if(guard){
 $('exNo').onclick=stay;$('byeNo').onclick=stay;
 /* 휴대폰에 따라 앱이 스스로 꺼지는 것을 막음 → 그때는 뒤로 단추 한 번으로 꺼지게 안내 */
 $('exYes').onclick=function(){
+  if(NATIVE){NATIVE.exitApp();return}
   exiting=true;try{window.close()}catch(e){}
   setTimeout(function(){if(document.hidden||!exiting)return;$('exitDlg').classList.remove('on');$('bye').classList.add('on')},250);
 };
