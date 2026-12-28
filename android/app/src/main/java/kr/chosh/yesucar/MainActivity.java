@@ -113,7 +113,8 @@ public class MainActivity extends Activity {
         String h = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             + "<body style='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;font-family:sans-serif;background:#fff;color:#16202b'>"
             + "<div><h2>인터넷에 연결되어 있지 않습니다</h2><p>와이파이나 데이터를 켠 뒤 다시 눌러 주세요.</p>"
-            + "<p><a href='" + HOME + "' style='display:inline-block;background:#0057b8;color:#fff;padding:16px 32px;border-radius:14px;text-decoration:none;font-weight:700'>다시 열기</a></p></div>";
+            + "<p><a href='" + HOME + "' style='display:inline-block;background:#0057b8;color:#fff;padding:16px 32px;border-radius:14px;text-decoration:none;font-weight:700'>다시 열기</a></p></div>"
+            + "<script>setTimeout(function(){location.href='" + HOME + "'},5000)</script>";
         web.loadDataWithBaseURL(null, h, "text/html", "utf-8", null);
     }
 
