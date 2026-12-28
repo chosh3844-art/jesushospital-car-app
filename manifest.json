@@ -1,5 +1,5 @@
 {
-  "id": "/yesu-hospital-car-app/",
+  "id": "/jesushospital-car-app/",
   "name": "전주 예수병원 배차관리",
   "short_name": "예수병원 배차",
   "description": "전주 예수병원 업무용 차량 배차 신청 (직원 전용)",
@@ -14,7 +14,7 @@
     {
       "platform": "webapp",
       "url": "manifest.json",
-      "id": "https://chosh3844-art.github.io/yesu-hospital-car-app/"
+      "id": "https://chosh3844-art.github.io/jesushospital-car-app/"
     }
   ],
   "icons": [
