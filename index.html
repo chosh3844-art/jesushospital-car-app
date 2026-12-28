@@ -14,6 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="예수병원 배차">
+<link rel="preconnect" href="https://script.google.com">
 <style>
 html,body{margin:0;height:100%;background:#fff;color:#16202b;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
 iframe{position:fixed;top:0;top:env(safe-area-inset-top);right:0;bottom:0;left:0;width:100%;height:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#fff}
@@ -29,7 +30,18 @@ iframe{position:fixed;top:0;top:env(safe-area-inset-top);right:0;bottom:0;left:0
 .box h3 img{width:44px;height:44px;border-radius:10px}
 .box ol{margin:10px 0 0;padding-left:22px}.box li{margin-bottom:8px}
 .box button{display:block;width:100%;border:0;border-radius:14px;font:inherit;font-weight:700;min-height:54px;margin-top:12px;cursor:pointer;background:#0057b8;color:#fff;font-size:18px}
-#fMake{background:#ffd400!important;color:#16202b!important}
+#land{position:fixed;top:0;right:0;bottom:0;left:0;z-index:8;background:#fff;overflow:auto;display:none;padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
+#land.on{display:flex}
+#land .in{margin:auto;width:100%;max-width:420px;text-align:center;font-size:17px;line-height:1.55}
+#land .ic{width:112px;height:112px;border-radius:26px}
+#land h1{margin:14px 0 2px;font-size:28px;color:#0b2f66}
+#land .big{display:block;width:100%;border:0;border-radius:18px;font:inherit;font-weight:800;font-size:26px;min-height:76px;margin-top:24px;cursor:pointer;background:#ffd400;color:#16202b}
+#land .big:active{filter:brightness(.94)}
+#land .how{margin-top:12px;color:#5b6878;font-size:15px}
+#land .skip{display:inline-block;border:0;background:none;font:inherit;font-size:15px;color:#5b6878;text-decoration:underline;padding:12px;margin-top:20px;cursor:pointer}
+#land .st{display:flex;align-items:center;gap:14px;text-align:left;background:#f3f6fa;border-radius:16px;padding:12px 14px;margin-top:10px}
+#land .st svg{flex:none;width:84px;height:60px}
+#land .st b{color:#0b2f66}
 .box button.sub{background:#eef3f9;color:#16202b;font-size:16px;min-height:48px}
 .gray{color:#5b6878;font-size:14px}
 #exitDlg{align-items:center;padding:24px;box-sizing:border-box}
@@ -41,6 +53,7 @@ iframe{position:fixed;top:0;top:env(safe-area-inset-top);right:0;bottom:0;left:0
 <body>
 <div id="splash"><img src="icon-192.png" alt=""><b>전주 예수병원</b><span id="spMsg">업무용 차량 배차 신청 · 불러오는 중…</span></div>
 <iframe id="app" title="전주 예수병원 업무용 차량 배차 신청" allow="clipboard-write; web-share"></iframe>
+<div id="land"><div class="in" id="lbox"></div></div>
 <div id="fsheet" class="dim" role="dialog" aria-modal="true"><div class="box" id="fbox"></div></div>
 <div id="exitDlg" class="dim" role="dialog" aria-modal="true"><div class="box">배차관리 앱을<br>종료하시겠습니까?<button id="exYes" type="button">예</button><button id="exNo" class="sub" type="button">아니오</button></div></div>
 <div id="note" role="status"></div>
@@ -58,15 +71,16 @@ var WANT=/[?&]install=1/.test(location.search);
 var fEv=null,appWin=null,appOrigin='';
 var F_ORIGIN=/^https:\/\/([a-z0-9-]+\.googleusercontent\.com|script\.google\.com)$/;
 
-/* 카카오톡 안에서는 설치할 수 없어 휴대폰 인터넷 앱으로 다시 엽니다 */
-if(isKakao){try{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}catch(e){}}
-
 /* ── 앱 화면 불러오기 ── */
 function hideSplash(){$('splash').classList.add('off')}
-if(/^https:\/\/script\.google\.com\/.+\/exec$/.test(APP_URL)){
-  $('app').addEventListener('load',hideSplash);setTimeout(hideSplash,7000);
-  $('app').src=APP_URL+'?w=1'+(standalone?'&app=1':'');
-}else{$('spMsg').textContent='앱 주소가 아직 연결되지 않았습니다. 배차 담당자에게 알려 주세요.'}
+var appOn=false;
+function loadApp(){
+  if(appOn)return;appOn=true;
+  if(/^https:\/\/script\.google\.com\/.+\/exec$/.test(APP_URL)){
+    $('app').addEventListener('load',hideSplash);setTimeout(hideSplash,7000);
+    $('app').src=APP_URL+'?w=1'+(standalone?'&app=1':'');
+  }else{$('spMsg').textContent='앱 주소가 아직 연결되지 않았습니다. 배차 담당자에게 알려 주세요.'}
+}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 
 function note(t){var n=$('note');n.textContent=t;n.style.display='block';clearTimeout(note.t);note.t=setTimeout(function(){n.style.display='none'},4500)}
@@ -75,7 +89,7 @@ function toApp(m){try{if(appWin)appWin.postMessage(m,appOrigin)}catch(x){}}
 /* ── 설치 여부: 저장해 둔 기록이 아니라 브라우저에 그때그때 물어봄 (지우면 단추가 다시 나옴) ──
    true 설치됨, false 설치 안 됨 또는 알 수 없음, null 확인 중 */
 var inst=standalone?true:null,justInst=false;
-function setInst(v){inst=v;toApp({t:'instState',installed:v})}
+function setInst(v){var was=inst;inst=v;toApp({t:'instState',installed:v});if(v!==was&&landOn)drawLand()}
 function checkInst(){
   if(standalone)return;
   var no=function(){setInst(justInst)};
@@ -100,48 +114,82 @@ function showDonePC(){
 }
 window.addEventListener('beforeinstallprompt',function(e){
   e.preventDefault();fEv=e;justInst=false;toApp({t:'instReady',ready:true});checkInst();
-  if(waitT){clearTimeout(waitT);waitT=null;$('note').style.display='none';if(!promptNow())showInstall();return}
-  if($('fsheet').classList.contains('on'))showInstall();
+  if(landOn){late=false;drawLand()}
+  if(waitT){clearTimeout(waitT);waitT=null;$('note').style.display='none';if(!promptNow())showLand();return}
 });
-window.addEventListener('appinstalled',function(){fEv=null;justInst=true;setInst(true);closeSheet();doneMsg()});
+window.addEventListener('appinstalled',function(){fEv=null;justInst=true;setInst(true);doneMsg()});
 function promptNow(){
   var e=fEv;if(!e)return false;fEv=null;
   try{
-    var p=e.prompt();if(p&&p.catch)p.catch(function(){fEv=e;showInstall()});
-    e.userChoice.then(function(r){if(r&&r.outcome==='accepted'){if(!isPC)doneMsg()}else note('설치를 취소했습니다. [앱 설치]를 누르면 다시 할 수 있습니다.')});
+    var p=e.prompt();if(p&&p.catch)p.catch(function(){fEv=e;showLand()});
+    e.userChoice.then(function(r){if(r&&r.outcome==='accepted'){if(!isPC)doneMsg()}else note('설치를 취소했습니다. [설치]를 누르면 다시 할 수 있습니다.')});
   }catch(x){fEv=e;return false}
   return true;
 }
+
+/* ── 설치 첫 화면: 큰 단추 하나만. 이 화면이 떠 있는 동안에는 배차 앱을 부르지 않아 설치 단추가 빨리 준비됨 ── */
+var landOn=false,late=false;
+var inApp=isKakao||/NAVER\(|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(UA);
+var noChrome=/[?&]nochrome=1/.test(location.search); /* 크롬이 없는 안드로이드에서 되돌아온 경우 */
+var toChrome=isAnd&&!noChrome&&(inApp||isSam||!canPrompt); /* 삼성 인터넷은 설치가 자주 실패해 크롬으로 보냄 */
+var HERE=location.origin+location.pathname;
+/* 크롬으로 열기. 1.5초 뒤에도 그대로면 카카오톡은 기본 인터넷 앱으로, 나머지는 직접 하는 방법을 보여 줌 */
+function openChrome(){
+  var left=false,h=function(){if(document.hidden)left=true};
+  document.addEventListener('visibilitychange',h);
+  setTimeout(function(){document.removeEventListener('visibilitychange',h);if(left||document.hidden)return;if(isKakao)openOut();else{late=true;drawLand()}},1500);
+  try{location.href='intent://'+HERE.replace(/^https?:\/\//,'')+'?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(HERE+'?install=1&nochrome=1')+';end'}catch(e){}
+}
+function openOut(){try{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE+'?install=1')}catch(e){}}
+function pic(k){
+  var f='<svg viewBox="0 0 84 60" aria-hidden="true"><rect x="1" y="1" width="82" height="58" rx="10" fill="#fff" stroke="#c9d3df" stroke-width="2"/>',b='stroke="#0057b8" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  if(k==='share')f+='<path d="M34 25h-5v23h26V25h-5M42 38V11M34 18l8-8 8 8" '+b+'/>';
+  if(k==='add')f+='<rect x="29" y="17" width="26" height="26" rx="6" '+b+'/><path d="M42 23v14M35 30h14" '+b+'/>';
+  if(k==='ok')f+='<rect x="16" y="18" width="52" height="24" rx="12" fill="#0057b8"/><text x="42" y="35" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">추가</text>';
+  if(k==='menu')f+='<circle cx="42" cy="17" r="4" fill="#0057b8"/><circle cx="42" cy="30" r="4" fill="#0057b8"/><circle cx="42" cy="43" r="4" fill="#0057b8"/>';
+  if(k==='menuh')f+='<circle cx="29" cy="30" r="4" fill="#0057b8"/><circle cx="42" cy="30" r="4" fill="#0057b8"/><circle cx="55" cy="30" r="4" fill="#0057b8"/>';
+  if(k==='down')f+='<path d="M42 13v24M33 29l9 9 9-9M28 47h28" '+b+'/>';
+  return f+'</svg>';
+}
+function st(k,t){return '<div class="st">'+pic(k)+'<div>'+t+'</div></div>'}
 function steps(){
-  if(isPC&&!canPrompt)return '';
-  if(isPC)return (isEdge?'<ol><li>오른쪽 위 <b>⋯</b> → <b>[기타 도구]</b> → <b>[앱]</b>을 누릅니다.</li><li><b>[이 사이트를 앱으로 설치]</b> → <b>[설치]</b>를 누릅니다.</li></ol>'
-    :'<ol><li>오른쪽 위 <b>⋮</b> → <b>[전송, 저장, 공유]</b>를 누릅니다.</li><li><b>[페이지를 앱으로 설치]</b> → <b>[설치]</b>를 누릅니다.</li></ol>')+'<div class="gray">이미 설치했다면 시작 메뉴에서 "'+NAME+'"을 찾아 주세요.</div>';
-  if(isIos)return '<ol><li>공유 단추 <b>□↑</b> (안 보이면 <b>⋯</b> → <b>[공유]</b>)</li><li><b>[홈 화면에 추가]</b></li><li><b>[추가]</b></li></ol>';
-  if(isSam)return '<ol><li>주소 칸 오른쪽의 <b>⬇ 단추(앱 설치)</b>를 누릅니다.</li><li><b>[설치]</b>를 누릅니다.</li></ol>';
-  return '<ol><li>오른쪽 위 <b>⋮</b>를 누릅니다.</li><li><b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 누릅니다.</li><li><b>[설치]</b>를 누릅니다.</li></ol><div class="gray">메뉴에 [열기]가 보이면 이미 설치된 것입니다. 앱 목록에서 "'+NAME+'"을 찾아 주세요.</div>';
+  if(isIos)return st('share','<b>1.</b> 공유 단추를 누릅니다.<br><span class="gray">안 보이면 <b>⋯</b>를 누르고 <b>[공유]</b></span>')+st('add','<b>2.</b> <b>[홈 화면에 추가]</b>를 누릅니다.<br><span class="gray">안 보이면 목록을 위로 올립니다</span>')+st('ok','<b>3.</b> 오른쪽 위 <b>[추가]</b>를 누르면 끝입니다.');
+  if(isSam)return st('down','<b>1.</b> 주소 칸 오른쪽의 <b>내려받기 모양</b>을 누릅니다.')+st('add','<b>2.</b> <b>[설치]</b>를 누르면 끝입니다.');
+  if(isAnd)return st('menu','<b>1.</b> 오른쪽 위 <b>점 세 개</b>를 누릅니다.')+st('add','<b>2.</b> <b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 누르고 <b>[설치]</b>를 누릅니다.');
+  if(isEdge)return st('menuh','<b>1.</b> 오른쪽 위 <b>점 세 개</b> → <b>[기타 도구]</b> → <b>[앱]</b>')+st('add','<b>2.</b> <b>[이 사이트를 앱으로 설치]</b> → <b>[설치]</b>');
+  return st('menu','<b>1.</b> 오른쪽 위 <b>점 세 개</b> → <b>[전송, 저장, 공유]</b>')+st('add','<b>2.</b> <b>[페이지를 앱으로 설치]</b> → <b>[설치]</b>');
 }
-function showInstall(){
-  var noPC=isPC&&!canPrompt;
-  var other=isIos&&/CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK|Instagram|FBAN|Line\//i.test(UA);
-  $('fbox').innerHTML='<h3><img src="icon-192.png" alt="">'+NAME+' 설치</h3>'+
-    (fEv?'<div>아래 단추를 누르고, 이어서 나오는 창에서 <b>[설치]</b>를 누르면 끝입니다.</div><button id="fMake" type="button">앱 설치</button>'
-    :(noPC?'<div>이 브라우저에서는 설치할 수 없습니다. 주소를 복사해 <b>크롬</b>이나 <b>엣지</b>에서 열고 <b>[앱 설치]</b>를 눌러 주세요. 설치하지 않고 이 화면에서 그대로 쓸 수도 있습니다.</div><button id="fCopy" class="sub" type="button">주소 복사</button>':'')+(other?'<div><b>사파리로 열어 주세요.</b> 주소를 복사해 사파리 주소 칸에 붙여 넣은 뒤 아래 순서대로 합니다.</div><button id="fCopy" class="sub" type="button">주소 복사</button>':'')+steps())+
-    '<button id="fX" class="sub" type="button">닫기</button>';
-  $('fsheet').classList.add('on');$('fX').onclick=closeSheet;
-  if($('fMake'))$('fMake').onclick=function(){closeSheet();if(!promptNow())showInstall()};
-  if($('fCopy'))$('fCopy').onclick=function(){copy(location.origin+location.pathname+'?install=1','주소를 복사했습니다.')};
+function drawLand(){
+  var act='',btn='',how='';
+  if(inst){how='<div style="margin-top:18px"><b>이미 설치되어 있습니다.</b><br>'+(isPC?'시작 메뉴':'앱 목록')+'에서 "<b>'+NAME+'</b>"을 여세요.</div>'}
+  else if(isIos&&isKakao){btn='사파리로 열기';act='out';how='<div class="how">사파리에서 이어서 설치합니다.</div>'}
+  else if(isIos&&inApp){btn='주소 복사';act='copy';how='<div class="how">복사한 주소를 <b>사파리</b>에 붙여 넣어 열어 주세요.</div>'}
+  else if(isIos){how='<div style="margin-top:18px"><b>세 번만 누르면 됩니다.</b></div>'+steps()}
+  else if(toChrome&&!(late&&!isKakao)){btn='설치';act='chrome';how='<div class="how">크롬으로 넘어가서 설치합니다.</div>'}
+  else if(isPC&&!canPrompt){btn='주소 복사';act='copy';how='<div class="how">이 브라우저에서는 설치할 수 없습니다.<br>복사한 주소를 <b>크롬</b>이나 <b>엣지</b>에서 열어 주세요.</div>'}
+  else if(fEv||!late){btn='설치';act='go';how='<div class="how">누른 뒤 작은 창에서 <b>[설치]</b>를 한 번 더 누르면 끝입니다.</div>'}
+  else{how='<div style="margin-top:18px"><b>아래 순서대로 눌러 주세요.</b></div>'+steps()+'<div class="how">이미 설치했다면 '+(isPC?'시작 메뉴':'앱 목록')+'에서 "'+NAME+'"을 여세요.</div>'}
+  $('lbox').innerHTML='<img class="ic" src="icon-192.png" alt=""><h1>전주 예수병원</h1><div>업무용 차량 배차 신청</div>'+(btn?'<button class="big" id="lGo" type="button">'+btn+'</button>':'')+how+'<button class="skip" id="lSkip" type="button">설치하지 않고 쓰기</button>';
+  $('lSkip').onclick=function(){try{localStorage.setItem('yh_skip','1')}catch(e){}hideLand()};
+  if(btn)$('lGo').onclick=function(){if(act==='go')install();else if(act==='chrome')openChrome();else if(act==='out')openOut();else copy(HERE,'주소를 복사했습니다.')};
 }
+function showLand(){landOn=true;drawLand();$('land').classList.add('on')}
+function hideLand(){landOn=false;$('land').classList.remove('on');loadApp()}
 /* 한 번 누르면 바로 설치 창. 휴대폰이 아직 준비 중이면 최대 4초 기다렸다가 저절로 띄움 */
 var waitT=null;
 function already(){note(standalone?'이미 설치된 앱입니다.':'이미 설치되어 있습니다. '+(isPC?'시작 메뉴':'앱 목록')+'에서 "'+NAME+'"을 여세요.')}
 function install(){
   if(inst){already();return}
   if(waitT||promptNow())return;
-  if(isIos||!canPrompt){showInstall();return}
+  if(isIos||!canPrompt||toChrome){showLand();return}
   note('설치 창을 여는 중입니다…');
-  waitT=setTimeout(function(){waitT=null;$('note').style.display='none';showInstall()},4000);
+  waitT=setTimeout(function(){waitT=null;$('note').style.display='none';late=true;showLand()},4000);
 }
-if(WANT){try{history.replaceState(null,'',location.pathname)}catch(e){}if(!standalone)setTimeout(function(){if(inst)already();else showInstall()},300)}
+/* 처음 열 때: 설치한 앱이거나 '설치하지 않고 쓰기'를 고른 적이 있으면 바로 배차 앱, 아니면 설치 첫 화면 */
+var skip=false;try{skip=localStorage.getItem('yh_skip')==='1'}catch(e){}
+if(WANT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+if(standalone||(skip&&!WANT))loadApp();
+else{showLand();if(isKakao)window.addEventListener('load',function(){setTimeout(function(){if(toChrome)openChrome();else openOut()},50)})}
 
 /* ── 복사, 공유 ── */
 function copy(text,msg){
