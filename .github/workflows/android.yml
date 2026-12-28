@@ -5,7 +5,7 @@ on:
     paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,10 +32,6 @@ jobs:
           # 시험에만 쓰고 버리는 임시 서명
           keytool -genkeypair -keystore /tmp/t.p12 -storepass testtest -alias t -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
           $BT/apksigner sign --ks /tmp/t.p12 --ks-pass pass:testtest --out test.apk out/unsigned.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: out
       - name: 가상 휴대폰 준비
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -50,8 +46,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash android/test.sh
-      - uses: actions/upload-artifact@v4
+      # 서명은 저장소 밖에서 함. 여기서는 서명 전 파일과 시험 화면만 결과용 갈래에 둠
+      - name: 결과용 갈래에 올리기
         if: always()
-        with:
-          name: shots
-          path: shots
+        run: |
+          mkdir -p /tmp/r && cp -r out shots /tmp/r/ 2>/dev/null || true
+          cd /tmp/r && git init -q -b android-out && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "설치 파일 ${{ github.run_number }} (서명 전)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-out

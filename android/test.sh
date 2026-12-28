@@ -10,6 +10,7 @@ ask(){ for i in 1 2 3; do adb shell input keyevent BACK; sleep 2
 open(){ adb shell am start -W -n $P/.MainActivity; sleep $1; }
 adb install -r test.apk
 open 45; shot 1-open; isup && echo "열림 확인" || { echo "열리지 않음"; bad=1; }
+adb shell input keyevent BACK; sleep 2; shot 1b-form-closed
 ask; shot 2-dialog
 adb shell input keyevent BACK; sleep 2; shot 3-back-twice
 isup && { echo "종료 창에서 뒤로: 안 꺼짐"; bad=1; } || echo "종료 창에서 뒤로: 꺼짐 확인"
@@ -24,5 +25,7 @@ PY
 echo "[예] 자리: $XY"; [ -z "$XY" ] && { echo "[예] 단추를 못 찾음"; bad=1; }
 adb shell input tap $XY; sleep 2; shot 4-yes
 isup && { echo "[예] 한 번: 안 꺼짐"; bad=1; } || echo "[예] 한 번: 꺼짐 확인"
-adb logcat -d | grep -E "AndroidRuntype|AndroidRuntime|FATAL" | head
+# 인터넷이 없을 때 안내 화면
+adb shell svc wifi disable; adb shell svc data disable; sleep 4; open 6; shot 5-offline
+adb logcat -d | grep -E "AndroidRuntime|FATAL" | head
 exit $bad
