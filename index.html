@@ -58,6 +58,10 @@ iframe{position:fixed;top:0;top:env(safe-area-inset-top);right:0;bottom:0;left:0
 .gray{color:#5b6878;font-size:14px}
 #exitDlg{align-items:center;padding:24px;box-sizing:border-box}
 #exitDlg .box{border-radius:20px;max-width:360px;text-align:center;padding:26px 18px 20px;font-size:20px;font-weight:700}
+.exs{margin:8px 0 0;font-size:15px;font-weight:500;color:#5b6878}
+#bye{position:fixed;top:0;right:0;bottom:0;left:0;z-index:11;background:#0057b8;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
+#bye.on{display:flex}#bye b{font-size:26px;line-height:1.45}#bye p{margin:12px 0 28px;font-size:17px}
+#bye button{border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:700;min-height:52px;padding:0 28px;background:#fff;color:#0057b8;cursor:pointer}
 #note{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10;background:#16202b;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;display:none;text-align:center}
 @media (min-width:700px){#fsheet{align-items:center}#fsheet .box{border-radius:20px;max-width:460px;padding:26px 26px 22px}#note{left:50%;right:auto;bottom:32px;transform:translateX(-50%);max-width:460px;width:max-content}}
 </style>
@@ -67,7 +71,8 @@ iframe{position:fixed;top:0;top:env(safe-area-inset-top);right:0;bottom:0;left:0
 <iframe id="app" title="전주 예수병원 업무용 차량 배차 신청" allow="clipboard-write; web-share"></iframe>
 <div id="land"><div class="in" id="lbox"></div></div>
 <div id="fsheet" class="dim" role="dialog" aria-modal="true"><div class="box" id="fbox"></div></div>
-<div id="exitDlg" class="dim" role="dialog" aria-modal="true"><div class="box">배차관리 앱을<br>종료하시겠습니까?<button id="exYes" type="button">예</button><button id="exNo" class="sub" type="button">아니오</button></div></div>
+<div id="exitDlg" class="dim" role="dialog" aria-modal="true"><div class="box">배차관리 앱을<br>종료하시겠습니까?<p class="exs">뒤로 단추를 한 번 더 눌러도 종료됩니다.</p><button id="exYes" type="button">예</button><button id="exNo" class="sub" type="button">아니오</button></div></div>
+<div id="bye" role="dialog" aria-modal="true"><div><b>뒤로 단추를<br>한 번 더 누르세요</b><p>누르면 앱이 바로 꺼집니다.</p><button id="byeNo" type="button">계속 쓰기</button></div></div>
 <div id="note" role="status"></div>
 <script>
 /* 병원용 앱스 스크립트 웹 앱 주소 (…/exec). 배포한 뒤 여기에 넣습니다 */
@@ -259,24 +264,31 @@ window.addEventListener('message',function(e){
 
 /* ── 휴대폰 뒤로 단추: 열린 창 닫기 → 첫 화면 → 종료 묻기 (설치한 앱에서만) ── */
 var guard=standalone&&!isPC;
-var armed=false,byTap=false,exiting=false,backT=null;
-function arm(){if(armed||!guard)return;try{history.pushState({g:1},'');armed=true;byTap=!!(navigator.userActivation&&navigator.userActivation.isActive)}catch(e){}}
-function armTap(){if(guard&&!exiting&&(!armed||!byTap)){armed=false;arm()}}
-function backReply(ok){if(!backT)return;clearTimeout(backT);backT=null;if(ok)arm();else $('exitDlg').classList.add('on')}
+var armed=false,byTap=false,exiting=false,going=false,backT=null;
+/* 쌓아 둔 뒤로 기록 수. 종료를 물을 때 모두 비워 두어야 뒤로 단추 한 번에 앱이 꺼짐 */
+function lvl(){var s=null;try{s=history.state}catch(e){}return(s&&s.g)||0}
+function arm(){if(armed||!guard)return;try{history.pushState({g:lvl()+1},'');armed=true;byTap=!!(navigator.userActivation&&navigator.userActivation.isActive)}catch(e){}}
+function asking(){return $('exitDlg').classList.contains('on')||$('bye').classList.contains('on')}
+function armTap(){if(guard&&!exiting&&!asking()&&(!armed||!byTap)){armed=false;arm()}}
+function toBase(){var n=lvl();armed=false;if(n>0){going=true;try{history.go(-n)}catch(e){going=false}}}
+function backReply(ok){if(!backT)return;clearTimeout(backT);backT=null;if(ok)arm();else{$('exitDlg').classList.add('on');toBase()}}
+function stay(){exiting=false;$('exitDlg').classList.remove('on');$('bye').classList.remove('on');arm()}
 if(guard){
   arm();
   ['pointerdown','keydown'].forEach(function(v){document.addEventListener(v,armTap,{capture:true,passive:true})});
   window.addEventListener('popstate',function(){
-    armed=false;if(exiting)return;
-    if($('exitDlg').classList.contains('on')){$('exitDlg').classList.remove('on');arm();return}
+    if(going){going=false;return}
+    armed=false;if(exiting||asking())return;
     if($('fsheet').classList.contains('on')){closeSheet();arm();return}
-    toApp({t:'back'});backT=setTimeout(function(){backReply(false)},400);
+    toApp({t:'back'});clearTimeout(backT);backT=setTimeout(function(){backReply(false)},400);
   });
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&asking())stay()});
 }
-$('exNo').onclick=function(){$('exitDlg').classList.remove('on');arm()};
+$('exNo').onclick=stay;$('byeNo').onclick=stay;
+/* 휴대폰에 따라 앱이 스스로 꺼지는 것을 막음 → 그때는 뒤로 단추 한 번으로 꺼지게 안내 */
 $('exYes').onclick=function(){
-  $('exitDlg').classList.remove('on');exiting=true;try{window.close()}catch(e){}
-  setTimeout(function(){exiting=false;if(!document.hidden){arm();note('휴대폰 홈 단추를 누르면 앱에서 나갑니다.')}},800);
+  exiting=true;try{window.close()}catch(e){}
+  setTimeout(function(){if(document.hidden||!exiting)return;$('exitDlg').classList.remove('on');$('bye').classList.add('on')},250);
 };
 </script>
 </body>
