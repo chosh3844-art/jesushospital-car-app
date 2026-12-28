@@ -16,6 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="예수병원 배차">
 <link rel="preconnect" href="https://script.google.com">
 <style>
+/* 손가락으로 내려도 앱이 처음부터 다시 열리지 않게 함 */
+html,body{overscroll-behavior:none;overflow:hidden}
 html,body{margin:0;height:100%;background:#fff;color:#16202b;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
 iframe{position:fixed;top:0;top:env(safe-area-inset-top);right:0;bottom:0;left:0;width:100%;height:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#fff}
 /* 여는 화면: 앱이 준비될 때까지 달리는 차 */
@@ -177,7 +179,7 @@ function steps(){
   if(isSam)return st('down','<b>1.</b> 주소 칸 오른쪽의 <b>내려받기 모양</b>을 누릅니다.')+st('add','<b>2.</b> <b>[설치]</b>를 누르면 끝입니다.');
   if(isAnd)return st('menu','<b>1.</b> 오른쪽 위 <b>점 세 개</b>를 누릅니다.')+st('add','<b>2.</b> <b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 누르고 <b>[설치]</b>를 누릅니다.');
   if(isEdge)return st('menuh','<b>1.</b> 오른쪽 위 <b>점 세 개</b> → <b>[기타 도구]</b> → <b>[앱]</b>')+st('add','<b>2.</b> <b>[이 사이트를 앱으로 설치]</b> → <b>[설치]</b>');
-  return st('menu','<b>1.</b> 오른쪽 위 <b>점 세 개</b> → <b>[전송, 저장, 공유]</b>')+st('add','<b>2.</b> <b>[페이지를 앱으로 설치]</b> → <b>[설치]</b>');
+  return st('down','<b>1.</b> 주소창 오른쪽 끝의 <b>설치 모양</b>(화살표가 그려진 모니터)을 누릅니다.')+st('add','<b>2.</b> <b>[설치]</b>를 누르면 끝입니다.')+'<div class="gray" style="margin-top:10px">설치 모양이 없으면 오른쪽 위 <b>점 세 개</b>에서 <b>\''+NAME+'\'</b>와 <b>설치</b>가 함께 적힌 줄을 누릅니다. <b>[전송]</b>만 적힌 줄은 텔레비전으로 보내는 기능이니 누르지 마세요.</div>';
 }
 function drawLand(){
   var act='',btn='',how='';
